@@ -5283,6 +5283,32 @@ var usenet_sites = [
       'loggedOutRegex': /Remember Me/}
 ];
 
+var where_to_stream_sites = [
+  {   'name': 'Watch Any Stream',
+      'icon': 'https://watchany.stream/favicon.ico',
+      'searchUrl': 'https://watchany.stream/search?q=%search_string%',
+      'matchRegex': /No movie or TV results found/,
+      'spaceEncode': '%20',
+      'inThirdSearchBar': true,
+      'both': true},
+  {   'name': 'JustWatch',
+      'icon': 'https://www.justwatch.com/appassets/favicon.ico',
+      'searchUrl': 'https://www.justwatch.com/us/search?q=%search_string%',
+      'matchRegex': /0 titles/,
+      'spaceEncode': '%20',
+      'inThirdSearchBar': true,
+      'both': true},
+  {   'name': 'StreamWithVPN',
+      'icon': 'https://www.streamwithvpn.com/favicon.ico',
+      'searchUrl': 'https://www.streamwithvpn.com/api/tmdbSearch?query=%search_string%&page=1&type=multi',
+      'goToUrl': 'https://www.streamwithvpn.com/%search_string%-%year%',
+      'matchRegex': /"total_results"\s*:\s*0/,
+      'spaceEncode': '-',
+      'lowercase': true,
+      'inThirdSearchBar': true,
+      'both': true}
+];
+
 var subs_sites = [
   {   'name': 'Addic7ed',
       'icon': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAABIFBMVEUAAAA4ODhAQEDDxMTQ0NDj4+NCQ0R1eHmPkJDHysvCwsLa2trt7e309PT29vZGf8JSfr1iYmJTWl7CxMWkqKpGRkaIjpFdZGc0NTY/Pz8wMDBPT09gZGc0NDRQUFA/Pz+WmZx8fHzT1NSNjY1pbHJ4eHhdXV2gpKeVmp1zc3N6gYd7e3u+vr6KioqAgICJiYmzt7qgoKClpaXW19i8vLzp6enx8vMuLi4YGBgUFBQ2NjYnJycODg5TVFUbGxo9bKCUmJpoa25cXFxRUVExNj8yMzQtLS0gICAeHh4LCwtLmO1gmOiJr+Zek+J8nt11mN1lgb6rrq9JZZKRkZF1dXU6UHRubm5oaGhnZ2c2SV1bW1s4Oz0yMjIlKTAiIiILCwrn8D0JAAAAN3RSTlMA/f5TNR7++51gSiklCwf9/f39+vf39fXy6+jl4+Pb2snCwcG/tbWtraymnJuTjoyJfGdFQhgVSZeomgAAALhJREFUGNNVjkWiAjEUBN8Yzlfc3d2SjOHu7nD/WzA7SG26q1cNn1gsQJHb/nJvM8Sj+mMnrDUu4C4CWFmmc7oodgCe6ff2sbJJFJVDlxkKkL+h1XLDImXdaosS4SE96C1mP6yka18R2sk1yEr3+fSbeeARUdXuyASVIW5OmshD8FiWpQEPVj+WzxnBrMPjpyp6vwDMiWBBC4OLkL6v/j5mLKWcfw2gCOmBJvJPadLRslGDwBmrWrwAzs4a3w+oveoAAAAASUVORK5CYII=',
@@ -6050,7 +6076,7 @@ var streaming_sites = [
       'TV': true}
 ];
 
-var sites = public_sites.concat(private_sites, chinese_sites, french_sites, german_sites, usenet_sites, custom_sites, subs_sites, pre_databases, other_sites, streaming_sites);
+var sites = public_sites.concat(private_sites, chinese_sites, french_sites, german_sites, usenet_sites, where_to_stream_sites, custom_sites, subs_sites, pre_databases, other_sites, streaming_sites);
 
 var icon_sites_main = [
   {   'name': '_OMDb (for Dev tests)',
@@ -6755,6 +6781,11 @@ async function replaceSearchUrlParams(site, movie_id, movie_title, movie_title_o
   var space_replace      = ('spaceEncode' in site) ? site['spaceEncode'] : '+';
   var search_string      = movie_title.trim().replace(/ +\(.*|&|:/g, '').replace(/\s+/g, space_replace);
   var search_string_orig = movie_title_orig.trim().replace(/ +\(.*|&|:/g, '').replace(/\s+/g, space_replace);
+  // Optional: force lowercase (needed for StreamWithVPN slug URLs)
+  if (site['lowercase']) {
+    search_string = search_string.toLowerCase();
+    search_string_orig = search_string_orig.toLowerCase();
+  }
 
   fields.forEach(function(field) {
     var s = clonedSite[field];
@@ -8655,7 +8686,7 @@ function performSearch() {
   // showsites is just for adjusting rate to imdb
   const showsites1 = public_sites.concat(private_sites, chinese_sites, french_sites, german_sites, usenet_sites).reduce(function (n, site) {return n + (site['show'] == true); }, 0);
   const showsites2 = (GM_config.get('load_second_bar_search')) ? subs_sites.concat(pre_databases, other_sites).reduce(function (n, site) {return n + (site['show'] == true); }, 0) : 0;
-  const showsites3 = (GM_config.get('load_third_bar_search' )) ? custom_sites.concat(streaming_sites).reduce(function (n, site) {return n + (site['show'] == true); }, 0) : 0;
+  const showsites3 = (GM_config.get('load_third_bar_search' )) ? custom_sites.concat(streaming_sites, where_to_stream_sites).reduce(function (n, site) {return n + (site['show'] == true); }, 0) : 0;
   var showsites  = showsites1 + showsites2 + showsites3
 
   // main list elements, pages to test:
@@ -9297,7 +9328,7 @@ function start_CheckURLs() {
 }
 
 async function activate_CheckURLs(button, completed_icon) {
-  const all = public_sites.concat(private_sites, chinese_sites, french_sites, german_sites, usenet_sites, subs_sites, pre_databases, other_sites, streaming_sites, icon_sites_main);
+  const all = public_sites.concat(private_sites, chinese_sites, french_sites, german_sites, usenet_sites, where_to_stream_sites, subs_sites, pre_databases, other_sites, streaming_sites, icon_sites_main);
   const log_array = await GM.getValue("Log_CheckURLs", "[]");
   old_bad_hosts = JSON.parse(log_array);
 
@@ -12379,6 +12410,7 @@ function countSites(task) {
     $.each(french_sites, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
     $.each(german_sites, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
     $.each(usenet_sites, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
+    $.each(where_to_stream_sites, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
     $.each(subs_sites, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
     $.each(pre_databases, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
     $.each(other_sites, function(index, site) {config_fields[configName(site)] = {'type': 'checkbox'};});
@@ -13079,6 +13111,14 @@ $.each(usenet_sites, function(index, site) {
   };
 });
 
+$.each(where_to_stream_sites, function(index, site) {
+  config_fields[configName(site)] = {
+    'section': (index == 0) ? ['Where to stream sites (in 3rd bar):'] : '',
+    'type': 'checkbox',
+    'label': ' ' + site['name'] + (site['TV'] ? ' (TV)' : '')
+  };
+});
+
 $.each(subs_sites, function(index, site) {
   config_fields[configName(site)] = {
     'section': (index == 0) ? ['Subtitles sites (in 2nd bar):'] : '',
@@ -13145,7 +13185,7 @@ GM_config.init({
           #imdb_scout_section_header_16, #imdb_scout_section_header_17, #imdb_scout_section_header_18, \
           #imdb_scout_section_header_19, #imdb_scout_section_header_20, #imdb_scout_section_header_21, \
           #imdb_scout_section_header_22, #imdb_scout_section_header_23, #imdb_scout_section_header_24, \
-          #imdb_scout_section_header_25 { \
+          #imdb_scout_section_header_25, #imdb_scout_section_header_26 { \
              background:   #00ab00 !important; \
              color:          black !important; \
              font-weight:     bold !important; \
@@ -13252,36 +13292,42 @@ GM_config.init({
         $(label).prepend(getFavicon(usenet_sites[index], true));
       });
       $('#imdb_scout').contents().find('#imdb_scout_section_20').find('.field_label').each(function(index, label) {
+        var url = new URL(where_to_stream_sites[index].searchUrl);
+        $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
+                        + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
+        $(label).prepend(getFavicon(where_to_stream_sites[index], true));
+      });
+      $('#imdb_scout').contents().find('#imdb_scout_section_21').find('.field_label').each(function(index, label) {
         var url = new URL(subs_sites[index].searchUrl);
         $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
                         + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
         $(label).prepend(getFavicon(subs_sites[index], true));
       });
-      $('#imdb_scout').contents().find('#imdb_scout_section_21').find('.field_label').each(function(index, label) {
+      $('#imdb_scout').contents().find('#imdb_scout_section_22').find('.field_label').each(function(index, label) {
         var url = new URL(pre_databases[index].searchUrl);
         $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
                         + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
         $(label).prepend(getFavicon(pre_databases[index], true));
       });
-      $('#imdb_scout').contents().find('#imdb_scout_section_22').find('.field_label').each(function(index, label) {
+      $('#imdb_scout').contents().find('#imdb_scout_section_23').find('.field_label').each(function(index, label) {
         var url = new URL(other_sites[index].searchUrl);
         $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
                         + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
         $(label).prepend(getFavicon(other_sites[index], true));
       });
-      $('#imdb_scout').contents().find('#imdb_scout_section_23').find('.field_label').each(function(index, label) {
+      $('#imdb_scout').contents().find('#imdb_scout_section_24').find('.field_label').each(function(index, label) {
         var url = new URL(streaming_sites[index].searchUrl);
         $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
                         + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
         $(label).prepend(getFavicon(streaming_sites[index], true));
       });
-      $('#imdb_scout').contents().find('#imdb_scout_section_24').find('.field_label').each(function(index, label) {
+      $('#imdb_scout').contents().find('#imdb_scout_section_25').find('.field_label').each(function(index, label) {
         var url = new URL(icon_sites_main[index].searchUrl);
         $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
                         + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
         $(label).prepend(getFavicon(icon_sites_main[index], true));
       });
-      $('#imdb_scout').contents().find('#imdb_scout_section_25').find('.field_label').each(function(index, label) {
+      $('#imdb_scout').contents().find('#imdb_scout_section_26').find('.field_label').each(function(index, label) {
         var url = new URL(special_buttons[index].searchUrl);
         $(label).append(' ' + '<a class="grey_link" target="_blank" rel="noreferrer" style="color: gray; text-decoration : none" href="' + url.origin + '">'
                         + (/www./.test(url.hostname) ? url.hostname.match(/www.(.*)/)[1] : url.hostname) + '</a>');
