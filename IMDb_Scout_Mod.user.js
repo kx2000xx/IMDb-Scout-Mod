@@ -5313,6 +5313,13 @@ var where_to_stream_sites = [
       'spaceEncode': '-',
       'lowercase': true,
       'inThirdSearchBar': true,
+      'both': true},
+  {   'name': 'WatchMode',
+      'icon': 'https://www.watchmode.com/favicon.ico',
+      'searchUrl': 'https://www.watchmode.com/search/%search_string%',
+      'matchRegex': /No Results Found/,
+      'lowercase': true,
+      'inThirdSearchBar': true,
       'both': true}
 ];
 
